@@ -1,0 +1,69 @@
+package parser;
+
+import dto.CommitResponse;
+import dto.CommitSearchResult;
+import dto.RepositoryResponse;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.PropertyNamingStrategies;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.util.List;
+
+public class GitHubParser {
+
+    private final ObjectMapper objectMapper;
+
+    public GitHubParser() {
+        this.objectMapper = JsonMapper.builder()
+                .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+                .build();
+    }
+
+    /**
+     * Convierte el JSON crudo de la búsqueda a una lista de DTOs.
+     */
+    public List<CommitResponse> parseCommits(String jsonContent) {
+        try {
+            CommitSearchResult result = objectMapper.readValue(jsonContent, CommitSearchResult.class);
+            return result.items();
+        } catch (JacksonException e) {
+            throw new RuntimeException("Error al parsear el JSON de commits", e);
+        }
+    }
+
+    /**
+     * Convierte una lista cruda de commits (JSON Array) a una lista de DTOs CommitResponse.
+     */
+    public List<CommitResponse> parseCommitsList(String jsonContent) {
+        try {
+            return objectMapper.readValue(jsonContent, objectMapper.getTypeFactory().constructCollectionType(List.class, CommitResponse.class));
+        } catch (JacksonException e) {
+            throw new RuntimeException("Error al parsear el listado de commits", e);
+        }
+    }
+
+    /**
+     * Convierte el JSON crudo de repositorios a una lista de RepositoryResponse.
+     */
+    public List<RepositoryResponse> parseRepositories(String jsonContent) {
+        try {
+            return objectMapper.readValue(jsonContent, objectMapper.getTypeFactory().constructCollectionType(List.class, RepositoryResponse.class));
+        } catch (JacksonException e) {
+            throw new RuntimeException("Error al parsear el JSON de repositorios", e);
+        }
+    }
+
+    /**
+     * Vuelca un objeto a formato JSON String con formato legible (pretty print).
+     */
+    public String toJsonString(Object data) {
+        try {
+            return objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(data);
+        } catch (JacksonException e) {
+            throw new RuntimeException("Error al serializar a JSON", e);
+        }
+    }
+}
