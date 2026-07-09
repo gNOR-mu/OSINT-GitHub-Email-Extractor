@@ -2,6 +2,7 @@ package parser;
 
 import dto.CommitResponse;
 import dto.RepositoryResponse;
+import dto.BranchResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -123,6 +124,7 @@ public class GitHubParserTest {
         [
           {
             "name": "test-repo",
+            "full_name": "user/test-repo",
             "commits_url": "https://api.github.com/repos/user/test-repo/commits{/sha}"
           }
         ]
@@ -132,6 +134,7 @@ public class GitHubParserTest {
     assertNotNull(repos);
     assertEquals(1, repos.size());
     assertEquals("test-repo", repos.get(0).name());
+    assertEquals("user/test-repo", repos.get(0).fullName());
     assertEquals("https://api.github.com/repos/user/test-repo/commits{/sha}", repos.get(0).commitsUrl());
   }
 
@@ -145,9 +148,38 @@ public class GitHubParserTest {
 
   @Test
   public void testToJsonString_success() {
-    RepositoryResponse repo = new RepositoryResponse("test", "url");
+    RepositoryResponse repo = new RepositoryResponse("test", "user/test", "url");
     String jsonStr = parser.toJsonString(repo);
     assertNotNull(jsonStr);
     assertTrue(jsonStr.contains("\"name\" : \"test\""));
+    assertTrue(jsonStr.contains("\"full_name\" : \"user/test\""));
+  }
+
+  @Test
+  public void testParseBranches_success() {
+    String json = """
+        [
+          {
+            "name": "main"
+          },
+          {
+            "name": "dev"
+          }
+        ]
+        """;
+
+    List<BranchResponse> branches = parser.parseBranches(json);
+    assertNotNull(branches);
+    assertEquals(2, branches.size());
+    assertEquals("main", branches.get(0).name());
+    assertEquals("dev", branches.get(1).name());
+  }
+
+  @Test
+  public void testParseBranches_error() {
+    String invalidJson = "[invalid]";
+    assertThrows(RuntimeException.class, () -> {
+      parser.parseBranches(invalidJson);
+    });
   }
 }

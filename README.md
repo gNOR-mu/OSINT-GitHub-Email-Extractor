@@ -21,11 +21,11 @@ Al más puro estilo de las viejas comunidades de desarrollo: *No me hago respons
 
 Se utilizan 2 fuentes principales para la recopilación de información con la api de GitHub (donde `{username}` corresponde al nombre de usuario sin llaves):
 
-* **Recopilación rápida (Por defecto):**
+* **Recopilación rápida (Por defecto), solo revela una parte del historial de commits:**
   * Busca directamente commits asociados al autor mediante el motor de búsqueda:
     * `https://api.github.com/search/commits?q=author:{username}`
 
-* **Recopilación exhaustiva (Deep Scan / Escaneo Profundo):**
+* **Recopilación exhaustiva (Deep Scan / Escaneo Profundo por repositorio y ramas) (Recomendado):**
   * Obtiene el listado de repositorios públicos del usuario:
     * `https://api.github.com/users/{username}/repos?type=owner&sort=updated`
   * Recorre cada repositorio extrayendo la lista completa de sus commits:
@@ -114,8 +114,6 @@ Dado que el "Escaneo Profundo" realiza peticiones sucesivas por cada repositorio
 
 **Para saltar este límite (Recomendado para Deep Scan):**
 Genera un Personal Access Token (PAT) sin permisos especiales en tu cuenta de GitHub y expórtalo como variable de entorno antes de ejecutar la herramienta:
-
-**Nota: no se ha probado**
 
 * **En Linux / macOS:**
   ```bash

@@ -3,6 +3,7 @@ package parser;
 import dto.CommitResponse;
 import dto.CommitSearchResult;
 import dto.RepositoryResponse;
+import dto.BranchResponse;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectMapper;
@@ -65,6 +66,20 @@ public class GitHubParser {
             return objectMapper.readValue(jsonContent, objectMapper.getTypeFactory().constructCollectionType(List.class, RepositoryResponse.class));
         } catch (JacksonException e) {
             throw new RuntimeException("Error al parsear el JSON de repositorios", e);
+        }
+    }
+
+    /**
+     * Convierte el JSON crudo de ramas a una lista de BranchResponse.
+     *
+     * @param jsonContent El contenido JSON con el listado de ramas.
+     * @return Una lista de objetos {@link BranchResponse}.
+     */
+    public List<BranchResponse> parseBranches(String jsonContent) {
+        try {
+            return objectMapper.readValue(jsonContent, objectMapper.getTypeFactory().constructCollectionType(List.class, BranchResponse.class));
+        } catch (JacksonException e) {
+            throw new RuntimeException("Error al parsear el JSON de ramas", e);
         }
     }
 

@@ -1,5 +1,7 @@
 import java.util.List;
 import java.util.Set;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.concurrent.Callable;
 import java.util.logging.Logger;
 import java.util.logging.Level;
@@ -9,6 +11,7 @@ import analyzer.GitHubAnalyzer;
 import api.GitHubClient;
 import dto.CommitResponse;
 import dto.RepositoryResponse;
+import dto.BranchResponse;
 import parser.GitHubParser;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
@@ -71,14 +74,7 @@ public class Main implements Callable<Integer> {
      */
     @Override
     public Integer call() {
-        // Configurar dinámicamente el nivel de logs si se activa verbose
-        if (verbose) {
-            // Permitir que el handler del root logger procese mensajes FINE
-            Logger rootLogger = Logger.getLogger("");
-            for (Handler handler : rootLogger.getHandlers()) {
-                handler.setLevel(Level.FINE);
-            }
-        }
+        configureLogging();
 
         logger.info("Iniciando escaneo para: " + username);
 
@@ -89,29 +85,7 @@ public class Main implements Callable<Integer> {
         try {
             List<CommitResponse> commits;
             if (deepScan) {
-                logger.info("Realizando escaneo profundo (extrayendo repositorios públicos)...");
-                String reposJson = client.fetchUserRepos(username);
-                List<RepositoryResponse> repos = parser.parseRepositories(reposJson);
-                logger.info("Se encontraron " + repos.size() + " repositorios públicos.");
-
-                commits = new java.util.ArrayList<>();
-                for (RepositoryResponse repo : repos) {
-                    if (repo.commitsUrl() == null) {
-                        continue;
-                    }
-                    // Limpiar el sufijo {/sha} de la URL de commits
-                    String repoCommitsUrl = repo.commitsUrl().replace("{/sha}", "");
-                    try {
-                        String commitsJson = client.fetchCommits(repoCommitsUrl);
-                        List<CommitResponse> repoCommits = parser.parseCommitsList(commitsJson);
-                        logger.info(
-                                "Se encontraron " + repoCommits.size() + " commits en el repositorio: " + repo.name());
-                        commits.addAll(repoCommits);
-                    } catch (Exception e) {
-                        logger.warning("No se pudieron obtener commits para el repositorio " + repo.name() + ": "
-                                + e.getMessage());
-                    }
-                }
+                commits = performDeepScan(client, parser);
             } else {
                 // Obtener JSON crudo de la API de búsqueda (Fast scan)
                 String rawJson = fetchCommitsJson(client);
@@ -128,6 +102,82 @@ public class Main implements Callable<Integer> {
         }
 
         return 0;
+    }
+
+    /**
+     * Configura dinámicamente el nivel de logs si se activa el modo detallado (verbose).
+     */
+    private void configureLogging() {
+        if (verbose) {
+            Logger rootLogger = Logger.getLogger("");
+            for (Handler handler : rootLogger.getHandlers()) {
+                handler.setLevel(Level.FINE);
+            }
+        }
+    }
+
+    /**
+     * Realiza un escaneo profundo de todos los repositorios públicos del usuario.
+     *
+     * @param client El cliente de API de GitHub.
+     * @param parser El parseador de respuestas JSON.
+     * @return La lista de commits recopilados sin duplicados.
+     */
+    private List<CommitResponse> performDeepScan(GitHubClient client, GitHubParser parser) {
+        logger.info("Realizando escaneo profundo (extrayendo repositorios públicos)...");
+        String reposJson = client.fetchUserRepos(username);
+        List<RepositoryResponse> repos = parser.parseRepositories(reposJson);
+        logger.info("Se encontraron " + repos.size() + " repositorios públicos.");
+
+        List<CommitResponse> commits = new ArrayList<>();
+        Set<String> processedCommitShas = new HashSet<>();
+        for (RepositoryResponse repo : repos) {
+            scanRepository(client, parser, repo, processedCommitShas, commits);
+        }
+        return commits;
+    }
+
+    /**
+     * Escanea las ramas y recupera commits de un repositorio individual.
+     */
+    private void scanRepository(GitHubClient client, GitHubParser parser, RepositoryResponse repo,
+                                 Set<String> processedCommitShas, List<CommitResponse> commits) {
+        try {
+            String branchesJson = client.fetchBranches(repo.fullName());
+            List<BranchResponse> branches = parser.parseBranches(branchesJson);
+            logger.info("Se encontraron " + branches.size() + " ramas en el repositorio: " + repo.fullName());
+
+            for (BranchResponse branch : branches) {
+                scanBranch(client, parser, repo, branch, processedCommitShas, commits);
+            }
+        } catch (Exception e) {
+            logger.warning("No se pudieron obtener las ramas para el repositorio " + repo.fullName() + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * Escanea los commits de una rama específica de un repositorio.
+     */
+    private void scanBranch(GitHubClient client, GitHubParser parser, RepositoryResponse repo, BranchResponse branch,
+                            Set<String> processedCommitShas, List<CommitResponse> commits) {
+        if (repo.commitsUrl() == null) {
+            return;
+        }
+        try {
+            String commitsJson = client.fetchCommits(repo.fullName(), branch.name());
+            List<CommitResponse> repoCommits = parser.parseCommitsList(commitsJson);
+
+            int addedCount = 0;
+            for (CommitResponse c : repoCommits) {
+                if (processedCommitShas.add(c.sha())) {
+                    commits.add(c);
+                    addedCount++;
+                }
+            }
+            logger.fine("  Rama [" + branch.name() + "]: " + repoCommits.size() + " commits (" + addedCount + " nuevos)");
+        } catch (Exception e) {
+            logger.warning("  No se pudieron obtener commits para la rama " + branch.name() + " del repositorio " + repo.fullName() + ": " + e.getMessage());
+        }
     }
 
     /**

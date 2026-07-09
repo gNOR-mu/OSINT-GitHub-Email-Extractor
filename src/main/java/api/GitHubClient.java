@@ -78,17 +78,33 @@ public class GitHubClient {
     }
 
     /**
-     * Realiza un fetch de todos los repositorios pertenecientes al usuario.
+     * Realiza un fetch de todos los repositorios públicos en los que participa el usuario (como propietario o colaborador).
      */
     public String fetchUserRepos(String username) {
-        String url = String.format("https://api.github.com/users/%s/repos?type=owner&sort=updated", username);
+        String url = String.format("https://api.github.com/users/%s/repos?type=all&sort=updated", username);
         return sendGetRequest(url);
     }
 
     /**
-     * Realiza un fetch de los commits para una URL de repositorio específica.
+     * Realiza un fetch de los commits para un repositorio y una rama de desarrollo específicos.
+     *
+     * @param repoFullName El nombre completo del repositorio (propietario/nombre).
+     * @param branchName   El nombre de la rama.
+     * @return El JSON crudo de la respuesta con el listado de commits.
      */
-    public String fetchCommits(String commitsUrl) {
-        return sendGetRequest(commitsUrl);
+    public String fetchCommits(String repoFullName, String branchName) {
+        String url = String.format("https://api.github.com/repos/%s/commits?sha=%s", repoFullName, branchName);
+        return sendGetRequest(url);
+    }
+
+    /**
+     * Realiza un fetch de las ramas para un repositorio de GitHub específico.
+     *
+     * @param repoFullName El nombre completo del repositorio (propietario/nombre).
+     * @return El JSON crudo de la respuesta con el listado de ramas.
+     */
+    public String fetchBranches(String repoFullName) {
+        String url = String.format("https://api.github.com/repos/%s/branches", repoFullName);
+        return sendGetRequest(url);
     }
 }
