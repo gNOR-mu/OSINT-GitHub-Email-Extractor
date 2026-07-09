@@ -10,6 +10,13 @@ import java.util.Set;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
+/**
+ * Analizador encargado de procesar listas de commits para identificar correos expuestos.
+ * <p>
+ * Aplica reglas de filtrado y exclusión (por ejemplo, omitiendo correos noreply de GitHub)
+ * para separar las filtraciones reales de correos electrónicos de las seguras.
+ * </p>
+ */
 public class GitHubAnalyzer {
 
     private static final Logger logger = Logger.getLogger(GitHubAnalyzer.class.getName());
@@ -17,13 +24,19 @@ public class GitHubAnalyzer {
     private final Set<String> excludedEmails;
     private final List<String> excludedDomains;
 
+    /**
+     * Crea un analizador con listas de correos y dominios excluidos.
+     *
+     * @param excludedEmails  Conjunto de correos electrónicos que deben ser ignorados.
+     * @param excludedDomains Lista de sufijos de dominios (como noreply) que deben ser ignorados.
+     */
     public GitHubAnalyzer(Set<String> excludedEmails, List<String> excludedDomains) {
         this.excludedEmails = excludedEmails;
         this.excludedDomains = excludedDomains;
     }
 
     /**
-     * Valida si un email es una filtración real (no es de tipo noreply).
+     * Valida si un email es una filtración real.
      */
     public boolean isLeakedEmail(String email) {
         if (email == null || email.isBlank()) {
@@ -98,10 +111,10 @@ public class GitHubAnalyzer {
     }
 
     /**
-     * Obtiene los emails únicos filtrados detectados
+     * Obtiene los correos electrónicos únicos que han sido filtrados.
      * 
-     * @param commits
-     * @return
+     * @param leaks Lista de filtraciones de correo detectadas.
+     * @return Un conjunto con las direcciones de correo electrónico únicas expuestas.
      */
     public Set<String> getUniqueEmails(List<EmailLeak> leaks) {
         return leaks.stream()

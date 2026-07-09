@@ -14,6 +14,14 @@ import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
+/**
+ * Clase principal y punto de entrada de la aplicación CLI {@code osint-ghemail-app}.
+ * <p>
+ * Esta clase utiliza Picocli para el procesamiento de argumentos de línea de comandos,
+ * permitiendo escanear repositorios de GitHub en busca de direcciones de correo electrónico
+ * expuestas en los commits de un usuario en particular.
+ * </p>
+ */
 @Command(name = "osint-ghemail-app", mixinStandardHelpOptions = true, version = "1.0", description = "Extrae correos expuestos de commits de GitHub.")
 public class Main implements Callable<Integer> {
 
@@ -26,20 +34,41 @@ public class Main implements Callable<Integer> {
     private static final Set<String> EXCLUDED_EMAILS = Set.of("noreply@github.com");
     private static final List<String> EXCLUDED_DOMAINS = List.of("@users.noreply.github.com");
 
+    /**
+     * Punto de entrada principal de la aplicación de consola.
+     *
+     * @param args Argumentos de la línea de comandos.
+     */
     public static void main(String[] args) {
         int exitCode = new CommandLine(new Main()).execute(args);
         System.exit(exitCode);
     }
 
+    /**
+     * Nombre de usuario de GitHub cuyo historial de commits se va a auditar.
+     */
     @Option(names = { "-u", "--username" }, required = true, description = "El usuario objetivo de GitHub")
     private String username;
 
+    /**
+     * Indicador para habilitar la salida detallada de logs técnicos de nivel FINE en la consola.
+     */
     @Option(names = { "-v", "--verbose" }, description = "Muestra detalles técnicos en consola")
     private boolean verbose;
 
-    @Option(names = { "-d", "--deep" }, description = "Realiza un análisis exhaustivo de todos los repositorios públicos del usuario")
+    /**
+     * Indicador para realizar un escaneo profundo recorriendo recursivamente todos los
+     * repositorios públicos propiedad del usuario objetivo, en lugar del escaneo rápido predeterminado.
+     */
+    @Option(names = { "-d",
+            "--deep" }, description = "Realiza un análisis exhaustivo de todos los repositorios públicos del usuario")
     private boolean deepScan;
 
+    /**
+     * Ejecuta el flujo principal del escaneo.
+     *
+     * @return Código de estado de salida (0 si finaliza con éxito, 1 si ocurre algún error).
+     */
     @Override
     public Integer call() {
         // Configurar dinámicamente el nivel de logs si se activa verbose
@@ -49,12 +78,6 @@ public class Main implements Callable<Integer> {
             for (Handler handler : rootLogger.getHandlers()) {
                 handler.setLevel(Level.FINE);
             }
-            // Habilitar nivel FINE únicamente en clases propias para evitar ruido del JDK
-            // (SSL, HTTP client, etc.)
-            Logger.getLogger("Main").setLevel(Level.FINE);
-            Logger.getLogger("analyzer").setLevel(Level.FINE);
-            Logger.getLogger("api").setLevel(Level.FINE);
-            Logger.getLogger("parser").setLevel(Level.FINE);
         }
 
         logger.info("Iniciando escaneo para: " + username);
@@ -81,10 +104,12 @@ public class Main implements Callable<Integer> {
                     try {
                         String commitsJson = client.fetchCommits(repoCommitsUrl);
                         List<CommitResponse> repoCommits = parser.parseCommitsList(commitsJson);
-                        logger.info("Se encontraron " + repoCommits.size() + " commits en el repositorio: " + repo.name());
+                        logger.info(
+                                "Se encontraron " + repoCommits.size() + " commits en el repositorio: " + repo.name());
                         commits.addAll(repoCommits);
                     } catch (Exception e) {
-                        logger.warning("No se pudieron obtener commits para el repositorio " + repo.name() + ": " + e.getMessage());
+                        logger.warning("No se pudieron obtener commits para el repositorio " + repo.name() + ": "
+                                + e.getMessage());
                     }
                 }
             } else {

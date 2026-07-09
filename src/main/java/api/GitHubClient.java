@@ -8,12 +8,24 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.logging.Logger;
 
+/**
+ * Cliente HTTP para interactuar con la API Rest de GitHub.
+ * <p>
+ * Permite realizar peticiones GET autenticadas (si se provee la variable de entorno {@code GITHUB_TOKEN})
+ * o anónimas para recuperar repositorios y listados de commits de un usuario.
+ * </p>
+ */
 public class GitHubClient {
     private static final Logger logger = Logger.getLogger(GitHubClient.class.getName());
 
     private final String TOKEN = System.getenv("GITHUB_TOKEN");
     private final HttpClient httpClient;
 
+    /**
+     * Inicializa una nueva instancia de {@code GitHubClient}.
+     * Configura el cliente HTTP interno con un tiempo de espera de conexión de 60 segundos
+     * y comprueba la disponibilidad del token de acceso de GitHub en las variables de entorno.
+     */
     public GitHubClient() {
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(60))

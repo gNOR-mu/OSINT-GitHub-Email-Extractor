@@ -11,10 +11,22 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
+/**
+ * Analizador/Parser para procesar las respuestas JSON de la API de GitHub.
+ * <p>
+ * Utiliza Jackson Databind para deserializar respuestas de búsqueda,
+ * listados de commits y detalles de repositorios a objetos DTO correspondientes.
+ * </p>
+ */
 public class GitHubParser {
 
     private final ObjectMapper objectMapper;
 
+    /**
+     * Inicializa una nueva instancia de {@code GitHubParser}.
+     * Configura el {@link ObjectMapper} para manejar nombres de propiedades en formato snake_case
+     * e ignorar propiedades JSON desconocidas o adicionales que no tengan correspondencia en los DTOs.
+     */
     public GitHubParser() {
         this.objectMapper = JsonMapper.builder()
                 .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
