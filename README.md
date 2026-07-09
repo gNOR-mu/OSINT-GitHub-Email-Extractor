@@ -91,17 +91,17 @@ mvnw.cmd exec:java -Dexec.mainClass="Main" -Dexec.args="-u <username> [opciones]
 
 * **Escaneo rápido predeterminado:**
   ```powershell
-  .\mvnw.cmd exec:java "-Dexec.mainClass=Main" "-Dexec.args=-u gNOR-mu"
+  .\mvnw.cmd exec:java "-Dexec.mainClass=Main" "-Dexec.args=-u TU_USERNAME_EN_GITHUB"
   ```
 
 * **Escaneo rápido con modo detallado:**
   ```powershell
-  .\mvnw.cmd exec:java "-Dexec.mainClass=Main" "-Dexec.args=-u gNOR-mu -v"
+  .\mvnw.cmd exec:java "-Dexec.mainClass=Main" "-Dexec.args=-u TU_USERNAME_EN_GITHUB -v"
   ```
 
 * **Escaneo exhaustivo (Deep Scan) completo:**
   ```powershell
-  .\mvnw.cmd exec:java "-Dexec.mainClass=Main" "-Dexec.args=-u gNOR-mu -d"
+  .\mvnw.cmd exec:java "-Dexec.mainClass=Main" "-Dexec.args=-u TU_USERNAME_EN_GITHUB -d"
   ```
 
 ---
